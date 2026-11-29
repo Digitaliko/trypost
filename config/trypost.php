@@ -531,7 +531,9 @@ return [
             'enabled' => env('LINKEDIN_PAGE_ENABLED', true),
             'api' => $url('LINKEDIN_PAGE_API', 'https://api.linkedin.com'),
             // Scopes for LinkedIn Page authentication
-            'scopes' => array_values(array_filter(array_map('trim', explode(',', (string) env('LINKEDIN_PAGE_SCOPES', 'openid,profile,email,w_organization_social,r_organization_social,rw_organization_admin,w_member_social'))))),
+            'scopes' => array_values(array_filter(array_map('trim', explode(',', (string) env('LINKEDIN_PAGE_SCOPES', filled(env('LINKEDIN_PAGE_CLIENT_ID'))
+                ? 'r_basicprofile,w_organization_social,r_organization_social,rw_organization_admin'
+                : 'openid,profile,email,w_organization_social,r_organization_social,rw_organization_admin,w_member_social'))))),
         ],
         'x' => [
             'enabled' => env('X_ENABLED', true),
@@ -567,6 +569,9 @@ return [
         ],
         'instagram-facebook' => [
             'enabled' => env('INSTAGRAM_FACEBOOK_ENABLED', true),
+            // Meta apps created in 2026 only take Facebook Login for Business: the dialog gets
+            // a configuration id instead of a scope list. Leave empty for older apps.
+            'config_id' => env('INSTAGRAM_FACEBOOK_CONFIG_ID'),
             'graph_api' => $url('INSTAGRAM_FACEBOOK_GRAPH_API', 'https://graph.facebook.com/v25.0'),
         ],
         'threads' => [

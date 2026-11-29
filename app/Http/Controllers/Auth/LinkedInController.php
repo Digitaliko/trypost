@@ -153,7 +153,7 @@ class LinkedInController extends SocialController
      * @param  array<string, mixed>  $credentials
      * @return array<string, mixed>
      */
-    private function organizationIdentity(array $organization, array $person, array $credentials): array
+    protected function organizationIdentity(array $organization, array $person, array $credentials): array
     {
         $organizationId = data_get($organization, 'id');
 
@@ -199,14 +199,14 @@ class LinkedInController extends SocialController
         return array_values(array_unique($scopes));
     }
 
-    private function personEnabled(): bool
+    protected function personEnabled(): bool
     {
         return SocialPlatform::LinkedIn->isEnabled();
     }
 
-    private function organizationEnabled(): bool
+    protected function organizationEnabled(): bool
     {
-        return SocialPlatform::LinkedInPage->isEnabled();
+        return SocialPlatform::LinkedInPage->isEnabled() && ! SocialPlatform::LinkedInPage->hasOwnApp();
     }
 
     /**
@@ -217,7 +217,7 @@ class LinkedInController extends SocialController
      * @param  array<int, string>  $approvedScopes
      * @return array<int, string>
      */
-    private function normalizeScopes(array $approvedScopes): array
+    protected function normalizeScopes(array $approvedScopes): array
     {
         return array_values(array_filter(explode(',', implode(',', $approvedScopes))));
     }
@@ -249,7 +249,7 @@ class LinkedInController extends SocialController
      *
      * @return array<int, array{id: mixed, name: string, vanity_name: ?string, logo: ?string}>
      */
-    private function fetchOrganizations(string $accessToken): array
+    protected function fetchOrganizations(string $accessToken): array
     {
         $response = Http::withToken($accessToken)
             ->get(config('trypost.platforms.linkedin.api').'/v2/organizationAcls', [

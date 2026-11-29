@@ -28,6 +28,34 @@ test('instagram-facebook authorize url reopens the page selection', function () 
         ->toContain('auth_type=rerequest');
 });
 
+test('instagram-facebook asks for a login configuration instead of scopes when one is set', function () {
+    config(['trypost.platforms.instagram-facebook.config_id' => '1234567890']);
+
+    $location = (string) $this->actingAs($this->user)
+        ->get(route('app.social.instagram-facebook.connect'))
+        ->headers->get('Location');
+    parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+
+    expect($location)->toStartWith('https://www.facebook.com/')
+        ->and($query)->toHaveKey('config_id', '1234567890')
+        ->and($query)->toHaveKey('response_type', 'code')
+        ->and($query)->toHaveKey('override_default_response_type', 'true')
+        ->and($query)->not->toHaveKey('scope')
+        ->and($query)->toHaveKey('auth_type', 'rerequest');
+});
+
+test('instagram-facebook keeps asking for scopes without a login configuration', function () {
+    config(['trypost.platforms.instagram-facebook.config_id' => null]);
+
+    $location = (string) $this->actingAs($this->user)
+        ->get(route('app.social.instagram-facebook.connect'))
+        ->headers->get('Location');
+    parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+
+    expect($query)->toHaveKey('scope')
+        ->and($query)->not->toHaveKey('config_id');
+});
+
 test('instagram-facebook connect redirects to oauth provider', function () {
     $driverMock = Mockery::mock();
     $driverMock->shouldReceive('usingGraphVersion')->andReturnSelf();

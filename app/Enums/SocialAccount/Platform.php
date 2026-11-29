@@ -525,6 +525,19 @@ enum Platform: string
     }
 
     /**
+     * Whether the platform connects through an OAuth app of its own: a LinkedIn Page
+     * when `LINKEDIN_PAGE_CLIENT_ID` is set, because the Community Management API
+     * must be the only product on its LinkedIn app.
+     */
+    public function hasOwnApp(): bool
+    {
+        return match ($this) {
+            self::LinkedInPage => filled(config('services.linkedin-page.client_id')),
+            default => false,
+        };
+    }
+
+    /**
      * Whether this platform gets its own "Connect" card in the accounts grid.
      * LinkedIn company pages and Instagram-via-Facebook are reached through the
      * unified network card (identity picker / method dialog), never a standalone
@@ -534,8 +547,9 @@ enum Platform: string
     public function isConnectable(): bool
     {
         return match ($this) {
-            self::LinkedInPage, self::InstagramFacebook => false,
-            self::LinkedIn => self::LinkedIn->isEnabled() || self::LinkedInPage->isEnabled(),
+            self::InstagramFacebook => false,
+            self::LinkedInPage => $this->isEnabled() && $this->hasOwnApp(),
+            self::LinkedIn => self::LinkedIn->isEnabled() || (self::LinkedInPage->isEnabled() && ! self::LinkedInPage->hasOwnApp()),
             self::Instagram => self::Instagram->isEnabled() || self::InstagramFacebook->isEnabled(),
             default => $this->isEnabled(),
         };

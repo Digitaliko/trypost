@@ -67,7 +67,25 @@ class InstagramFacebookController extends MetaController
             ? $driver->with(['auth_type' => self::SWITCH_ACCOUNT_AUTH_TYPE])
             : $driver->reRequest();
 
-        return Inertia::location($driver->redirect()->getTargetUrl());
+        return Inertia::location($this->withLoginConfiguration($driver->redirect()->getTargetUrl()));
+    }
+
+    /**
+     * Facebook Login for Business, the only login a Meta app created in 2026 takes,
+     * names a configuration (`config_id`) instead of the scopes; the callback reads
+     * what was granted from Facebook as it does for a scope list.
+     */
+    private function withLoginConfiguration(string $url): string
+    {
+        $configId = config('trypost.platforms.instagram-facebook.config_id');
+
+        if (blank($configId)) {
+            return $url;
+        }
+
+        return (string) Uri::of($url)
+            ->withoutQuery(['scope'])
+            ->withQuery(['config_id' => (string) $configId, 'override_default_response_type' => 'true']);
     }
 
     public function callback(Request $request): RedirectResponse

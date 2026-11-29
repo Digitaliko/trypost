@@ -9,6 +9,7 @@ import { connect as googleBusinessConnect } from '@/routes/app/social/google-bus
 import { connect as instagramConnect } from '@/routes/app/social/instagram';
 import { connect as instagramFacebookConnect } from '@/routes/app/social/instagram-facebook';
 import { connect as linkedinConnect } from '@/routes/app/social/linkedin';
+import { connect as linkedinPageConnect } from '@/routes/app/social/linkedin-page';
 import { connect as mastodonConnect } from '@/routes/app/social/mastodon';
 import { connect as pinterestConnect } from '@/routes/app/social/pinterest';
 import { connect as threadsConnect } from '@/routes/app/social/threads';
@@ -29,6 +30,7 @@ const CONNECT_ROUTES: Record<
     [Platform.Instagram]: instagramConnect,
     [Platform.InstagramFacebook]: instagramFacebookConnect,
     [Platform.LinkedIn]: linkedinConnect,
+    [Platform.LinkedInPage]: linkedinPageConnect,
     [Platform.Mastodon]: mastodonConnect,
     [Platform.Pinterest]: pinterestConnect,
     [Platform.Threads]: threadsConnect,
@@ -53,8 +55,7 @@ export const useNetworkConnect = (
 ) => {
     const dialog = useConnectChannelDialog();
 
-    const connectEntry = (platform: string): string =>
-        platform === Platform.LinkedInPage ? Platform.LinkedIn : platform;
+    const connectEntry = (platform: string): string => platform;
 
     const openConnect = (platform: string, reconnectId?: string) => {
         const url = connectUrl(platform, reconnectId);
