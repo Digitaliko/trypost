@@ -636,6 +636,10 @@ return [
         ],
         'instagram-facebook' => [
             'enabled' => env('INSTAGRAM_FACEBOOK_ENABLED', true),
+            // Meta apps created in 2026 only take Facebook Login for Business: the login
+            // dialog gets the id of a configuration (its permissions are set in the Meta
+            // dashboard) instead of a scope list. Leave it empty for older apps.
+            'config_id' => env('INSTAGRAM_FACEBOOK_CONFIG_ID'),
             'scopes' => ConfigEnvironment::oauthScopes('INSTAGRAM_FACEBOOK_SCOPES', 'public_profile,pages_show_list,pages_read_engagement,business_management,instagram_basic,instagram_content_publish,instagram_manage_insights,instagram_manage_comments'),
             'required_scopes' => ['pages_show_list', 'pages_read_engagement', 'instagram_basic'],
             'permissions' => [
