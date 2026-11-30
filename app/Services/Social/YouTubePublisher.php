@@ -15,6 +15,7 @@ use App\Exceptions\Social\SocialPublishException;
 use App\Exceptions\Social\YouTubePublishException;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use App\Services\Social\Concerns\DownloadsMedia;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\HostsProcessedImages;
 use App\Support\YouTubeDescription;
@@ -27,11 +28,11 @@ use Google\Service\YouTube\VideoSnippet;
 use Google\Service\YouTube\VideoStatus;
 use Google_Http_MediaFileUpload;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class YouTubePublisher
 {
+    use DownloadsMedia;
     use HasSocialHttpClient;
     use HostsProcessedImages;
 
@@ -240,13 +241,11 @@ class YouTubePublisher
 
     private function downloadVideo(MediaItem $media, string $path): void
     {
-        $response = Http::withOptions(['sink' => $path])
-            ->timeout(600)
-            ->get($media->url);
+        $error = $this->downloadMediaToFile($media, $path);
 
-        if ($response->failed()) {
+        if ($error !== null) {
             throw new YouTubePublishException(
-                userMessage: 'Failed to download video for YouTube upload: HTTP '.$response->status(),
+                userMessage: 'Failed to download video for YouTube upload: '.$error,
                 category: ErrorCategory::ServerError,
             );
         }

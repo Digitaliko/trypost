@@ -14,6 +14,7 @@ use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\XPublishException;
 use App\Models\Post;
 use App\Services\Media\MediaOptimizer;
+use App\Services\Social\Concerns\DownloadsMedia;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
 use App\Support\Social\PublishCheckpoint;
@@ -24,13 +25,13 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Throwable;
 
 class XPublisher
 {
+    use DownloadsMedia;
     use HasSocialHttpClient;
     use PublishesThreads;
 
@@ -292,9 +293,11 @@ class XPublisher
         $tempFile = tempnam(sys_get_temp_dir(), 'x_media_');
 
         try {
-            $downloadResponse = Http::withOptions(['sink' => $tempFile])->timeout(600)->get($mediaItem->url);
+            $downloadError = $this->downloadMediaToFile($mediaItem, $tempFile);
 
-            if ($downloadResponse->failed()) {
+            if ($downloadError !== null) {
+                Log::warning('X media could not be read', ['media' => $mediaItem->id ?? null, 'reason' => $downloadError]);
+
                 throw new XPublishException(
                     userMessage: 'Could not fetch the media to upload to X. Please try again.',
                     category: ErrorCategory::ServerError,

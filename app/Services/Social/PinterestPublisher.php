@@ -14,6 +14,7 @@ use App\Exceptions\Social\PinterestPublishException;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Media\MediaOptimizer;
+use App\Services\Social\Concerns\DownloadsMedia;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -24,6 +25,7 @@ use Illuminate\Support\Sleep;
 
 class PinterestPublisher
 {
+    use DownloadsMedia;
     use HasSocialHttpClient;
 
     private string $baseUrl;
@@ -137,11 +139,11 @@ class PinterestPublisher
         $tempFile = tempnam(sys_get_temp_dir(), 'pin_image_');
 
         try {
-            $downloadResponse = Http::withOptions(['sink' => $tempFile])->timeout(600)->get($media->url);
+            $downloadError = $this->downloadMediaToFile($media, $tempFile);
 
-            if ($downloadResponse->failed()) {
+            if ($downloadError !== null) {
                 throw new PinterestPublishException(
-                    userMessage: 'Failed to download media: HTTP '.$downloadResponse->status(),
+                    userMessage: 'Failed to read media: '.$downloadError,
                     category: ErrorCategory::ServerError,
                 );
             }
@@ -237,11 +239,11 @@ class PinterestPublisher
         $videoStream = null;
 
         try {
-            $downloadResponse = Http::withOptions(['sink' => $tempFile])->timeout(600)->get($media->url);
+            $downloadError = $this->downloadMediaToFile($media, $tempFile);
 
-            if ($downloadResponse->failed()) {
+            if ($downloadError !== null) {
                 throw new PinterestPublishException(
-                    userMessage: 'Failed to download media: HTTP '.$downloadResponse->status(),
+                    userMessage: 'Failed to read media: '.$downloadError,
                     category: ErrorCategory::ServerError,
                 );
             }
