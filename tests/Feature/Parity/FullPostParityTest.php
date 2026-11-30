@@ -178,17 +178,27 @@ beforeEach(function () {
 
 function fullPostImage(array $meta = ['width' => 1080, 'height' => 1080]): Media
 {
-    return Media::factory()->temporaryUpload(test()->workspace)->stored()->create(['meta' => $meta, 'original_filename' => 'photo.jpg', 'size' => 200_000]);
+    return fullPostStore(Media::factory()->temporaryUpload(test()->workspace)->stored()->create(['meta' => $meta, 'original_filename' => 'photo.jpg', 'size' => 200_000]), file_get_contents(base_path('tests/fixtures/1x1.png')));
 }
 
 function fullPostVideo(): Media
 {
-    return Media::factory()->temporaryUpload(test()->workspace)->stored()->video()->create(['meta' => ['duration' => 20, 'width' => 1080, 'height' => 1920], 'size' => 5_000_000]);
+    return fullPostStore(Media::factory()->temporaryUpload(test()->workspace)->stored()->video()->create(['meta' => ['duration' => 20, 'width' => 1080, 'height' => 1920], 'size' => 5_000_000]), str_repeat("\x00\xff", 2048));
 }
 
 function fullPostDocument(): Media
 {
-    return Media::factory()->temporaryUpload(test()->workspace)->stored()->document()->create(['size' => 100_000]);
+    return fullPostStore(Media::factory()->temporaryUpload(test()->workspace)->stored()->document()->create(['size' => 100_000]), file_get_contents(base_path('tests/fixtures/1x1.png')));
+}
+
+/**
+ * Publishers read our own files from storage, so the stored file holds the bytes the old HTTP fake served.
+ */
+function fullPostStore(Media $media, string $bytes): Media
+{
+    Storage::put($media->path, $bytes);
+
+    return $media;
 }
 
 /**

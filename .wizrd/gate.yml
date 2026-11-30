@@ -1,0 +1,4 @@
+# PHP/Laravel repo: the gate runs package.json scripts, so the PHP checks are scripts there.
+# `test` needs Postgres reachable with the DB_* environment (phpunit.xml: database trypost_test) and installs
+# composer deps itself when vendor/ is missing (the red-proof's base checkout). `lint` is eslint --fix (mutating), left out.
+quick: ["lint:php", "test"]

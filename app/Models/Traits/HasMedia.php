@@ -97,7 +97,9 @@ trait HasMedia
         $path = "medias/{$filename}";
         $meta = $this->withVideoDuration($meta, $type, $file->getPathname());
 
-        Storage::put($path, $normalizedBytes);
+        if (Storage::put($path, $normalizedBytes) === false) {
+            throw new RuntimeException("Unable to write media file to storage: {$path}");
+        }
 
         return $this->media()->create([
             'group_id' => $groupId ?? Str::uuid()->toString(),
@@ -212,7 +214,9 @@ trait HasMedia
 
         $filename = Str::uuid().".{$storedExt}";
         $path = "medias/{$filename}";
-        Storage::put($path, $bytes);
+        if (Storage::put($path, $bytes) === false) {
+            throw new RuntimeException("Unable to write media file to storage: {$path}");
+        }
 
         return [
             'path' => $path,
@@ -237,7 +241,11 @@ trait HasMedia
         }
 
         try {
-            Storage::writeStream($path, $stream);
+            // The disk is configured with throw=false: a failed write (disk full,
+            // permissions) only returns false, which would leave a row without a file.
+            if (Storage::writeStream($path, $stream) === false) {
+                throw new RuntimeException("Unable to write media file to storage: {$path}");
+            }
         } finally {
             if (is_resource($stream)) {
                 fclose($stream);

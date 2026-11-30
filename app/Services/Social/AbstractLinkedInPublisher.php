@@ -15,6 +15,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Http\SafeHttpFetcher;
 use App\Services\Media\MediaOptimizer;
+use App\Services\Social\Concerns\DownloadsMedia;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
 use App\Services\Social\LinkCard\LinkCardFetcher;
@@ -39,6 +40,7 @@ use Throwable;
  */
 abstract class AbstractLinkedInPublisher
 {
+    use DownloadsMedia;
     use HasSocialHttpClient;
     use PublishesThreads;
 
@@ -498,7 +500,7 @@ abstract class AbstractLinkedInPublisher
         }
 
         try {
-            $this->downloadToTempFile($mediaItem->url, $tempFile);
+            $this->downloadToTempFile($mediaItem, $tempFile);
 
             return $this->uploadLocalImage($tempFile);
         } finally {
@@ -593,7 +595,7 @@ abstract class AbstractLinkedInPublisher
 
     private function doUploadVideo(string $tempFile, $mediaItem): ?string
     {
-        $this->downloadToTempFile($mediaItem->url, $tempFile);
+        $this->downloadToTempFile($mediaItem, $tempFile);
 
         $fileSize = (int) filesize($tempFile);
 
@@ -708,7 +710,7 @@ abstract class AbstractLinkedInPublisher
         $tempFile = tempnam(sys_get_temp_dir(), 'li_document_');
 
         try {
-            $this->downloadToTempFile($mediaItem->url, $tempFile);
+            $this->downloadToTempFile($mediaItem, $tempFile);
 
             $stream = fopen($tempFile, 'r');
 
@@ -793,11 +795,13 @@ abstract class AbstractLinkedInPublisher
         return 5;
     }
 
-    private function downloadToTempFile(string $url, string $tempFile): void
+    private function downloadToTempFile(MediaItem $media, string $tempFile): void
     {
-        $response = Http::withOptions(['sink' => $tempFile])->timeout(600)->get($url);
+        $error = $this->downloadMediaToFile($media, $tempFile);
 
-        if ($response->failed()) {
+        if ($error !== null) {
+            Log::warning('LinkedIn media could not be read', ['media' => $media->id, 'reason' => $error]);
+
             throw new LinkedInPublishException(
                 userMessage: "Could not fetch the media to upload to {$this->label()}. Please try again.",
                 category: ErrorCategory::ServerError,
