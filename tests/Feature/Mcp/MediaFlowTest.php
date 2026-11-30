@@ -140,7 +140,9 @@ test('an agent uploads a file through the signed url, schedules an x post with i
 
     (new XPublisher)->publish($post);
 
-    Http::assertSent(fn (Request $request): bool => $request->url() === data_get($item, 'url'));
+    // our own file is read from storage, never fetched over its public URL
+    Http::assertNotSent(fn (Request $request): bool => $request->url() === data_get($item, 'url'));
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/media/upload'));
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/media/metadata')
         && data_get($request->data(), 'metadata.alt_text.text') === 'A single pixel');
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/2/tweets')
