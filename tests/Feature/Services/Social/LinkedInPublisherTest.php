@@ -19,6 +19,7 @@ use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -1982,4 +1983,82 @@ test('a linkedin post not ready for its comment waits and retries the comment fo
     }
 
     expect(data_get($this->post->fresh()->error_context, ThreadProgress::KEY.'.0.id'))->toBe('urn:li:share:123');
+});
+
+test('linkedin publisher never uploads an html login page as the video when the media url is behind a login wall', function () {
+    Storage::fake();
+
+    $this->post->update(['media' => [[
+        'id' => 'media-behind-access',
+        'path' => 'medias/not-on-disk.mp4',
+        'url' => 'https://trypost.example.com/storage/medias/not-on-disk.mp4',
+        'mime_type' => 'video/mp4',
+        'original_filename' => 'clip.mp4',
+    ]]]);
+
+    $uploaded = [];
+
+    Http::fake(function ($request) use (&$uploaded) {
+        $url = $request->url();
+
+        if (str_contains($url, 'trypost.example.com')) {
+            return Http::response('<html>Cloudflare Access login</html>', 200, ['Content-Type' => 'text/html;charset=UTF-8']);
+        }
+
+        $uploaded[] = $url;
+
+        return Http::response(null, 200);
+    });
+
+    expect(fn () => $this->publisher->publish($this->post))->toThrow(LinkedInPublishException::class);
+
+    expect($uploaded)->toBe([]);
+});
+
+test('linkedin publisher reads its own video from storage instead of fetching the public url', function () {
+    Storage::fake();
+    Storage::put('medias/own.mp4', str_repeat('v', 1024));
+
+    $this->post->update(['media' => [[
+        'id' => 'media-own',
+        'path' => 'medias/own.mp4',
+        'url' => 'https://trypost.example.com/storage/medias/own.mp4',
+        'mime_type' => 'video/mp4',
+        'original_filename' => 'clip.mp4',
+    ]]]);
+
+    $chunkUploadUrl = 'https://www.linkedin.com/dms/upload/v2/chunk/video/1';
+
+    Http::fake(function ($request) use ($chunkUploadUrl) {
+        $url = $request->url();
+
+        if (str_contains($url, 'initializeUpload')) {
+            return Http::response(['value' => [
+                'video' => 'urn:li:video:Own',
+                'uploadToken' => 't',
+                'uploadInstructions' => [['uploadUrl' => $chunkUploadUrl, 'firstByte' => 0, 'lastByte' => 1023]],
+            ]], 200);
+        }
+        if ($url === $chunkUploadUrl) {
+            return Http::response(null, 200, ['etag' => '"e"']);
+        }
+        if (str_contains($url, 'finalizeUpload')) {
+            return Http::response(null, 200);
+        }
+        if (str_contains($url, '/rest/videos/')) {
+            return Http::response(['status' => 'AVAILABLE'], 200);
+        }
+        if (str_contains($url, '/rest/posts')) {
+            return Http::response(null, 201, ['x-restli-id' => 'urn:li:share:2']);
+        }
+
+        return Http::response('<html>login</html>', 200, ['Content-Type' => 'text/html']);
+    });
+
+    $result = $this->publisher->publish($this->post);
+
+    expect($result['id'])->toBe('urn:li:share:2');
+
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'trypost.example.com'));
+    Http::assertSent(fn ($request) => $request->url() === $chunkUploadUrl && strlen($request->body()) === 1024);
 });

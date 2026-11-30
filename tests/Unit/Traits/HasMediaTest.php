@@ -416,3 +416,18 @@ test('user avatar accessors report no photo when none exists', function () {
         ->and($user->has_photo)->toBeFalse()
         ->and($user->photo_url)->toBeNull();
 });
+
+test('a failed storage write for a streamed file raises instead of leaving a row without a file', function () {
+    $workspace = Workspace::factory()->create();
+    $tempFile = tempnam(sys_get_temp_dir(), 'media_');
+    file_put_contents($tempFile, str_repeat('x', 2048));
+
+    Storage::shouldReceive('writeStream')->once()->andReturn(false);
+
+    expect(fn () => $workspace->addMediaFromPath($tempFile, 'clip.mp4', Media::COLLECTION_UPLOADS, mimeType: 'video/mp4'))
+        ->toThrow(RuntimeException::class, 'Unable to write media file to storage');
+
+    expect(Media::query()->count())->toBe(0);
+
+    @unlink($tempFile);
+});
