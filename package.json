@@ -8,7 +8,9 @@
         "dev": "vite",
         "format": "prettier --write resources/",
         "format:check": "prettier --check resources/",
-        "lint": "eslint . --fix"
+        "lint": "eslint . --fix",
+        "lint:php": "vendor/bin/pint --test",
+        "test": "[ -d vendor ] || composer install --no-interaction --prefer-dist --quiet; php -d memory_limit=2G vendor/bin/pest --compact"
     },
     "devDependencies": {
         "@eslint/js": "^9.19.0",
